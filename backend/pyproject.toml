@@ -1,0 +1,19 @@
+[project]
+name = "capitolpulse"
+version = "0.1.0"
+requires-python = ">=3.12"
+license = "LicenseRef-Proprietary"
+dependencies = [
+  "anthropic>=2.25", "fastapi>=0.170", "httpx>=0.29", "numpy>=2.3", "pdfplumber>=0.11.11", "psycopg[binary]>=3.3",
+  "pydantic>=2.14", "python-multipart>=0.0.37", "redis>=8.2", "sqlalchemy>=2.1.10", "uvicorn>=0.58",
+]
+[project.optional-dependencies]
+dev = ["pytest>=9.2", "fakeredis>=2"]
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools]
+packages = ["capitol", "capitol.engine"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

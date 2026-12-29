@@ -1,0 +1,38 @@
+name: Refresh data and publish
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: "30 11 * * 1-6" }] # after the House Clerk's overnight update
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: backend/pyproject.toml }
+      - run: pip install -e "backend[dev]" && cd backend && pytest -q
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: backend/pyproject.toml }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      # Keeps the parsed filings between runs, so only new ones are downloaded.
+      - uses: actions/cache@v4
+        with: { path: data/capitol.db, key: "capitol-db-${{ github.run_id }}", restore-keys: capitol-db- }
+      - run: pip install -e backend
+      - run: cd backend && python -m capitol.pipeline refresh && python -m capitol.pipeline export
+      - run: cd web && npm ci && npm run typecheck && npm run build
+        env: { NEXT_PUBLIC_BASE_PATH: "/${{ github.event.repository.name }}" }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web/out }
+      - id: deploy
+        uses: actions/deploy-pages@v4
