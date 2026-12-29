@@ -12,7 +12,7 @@ const urlFor = (path: string) => {
 };
 
 const cache = new Map<string, Promise<unknown>>();
-function load<T>(path: string): Promise<T> {
+export function load<T>(path: string): Promise<T> {
   let hit = cache.get(path);
   if (!hit) {
     hit = fetch(urlFor(path)).then((r) => {
@@ -86,6 +86,14 @@ export type CompanyPage = Company & {
   quarters: Period[]; years: Period[]; transactions: Tx[]; trades: Trade[];
 };
 export type Prices = { day: string[]; open: number[]; high: number[]; low: number[]; close: number[] };
+export type RuleResult = { final: number; annual: number; worst_fall: number; call: Call; gap_low: number | null; gap_high: number | null; curve: number[]; avg_stocks: number; turnover: number };
+export type Rule = RuleResult & { key: string; name: string; how: string; signals: number; holds: number; weight: number; today: { ticker: string; name: string; filed: string }[] };
+type Range = { mean: number; low: number; high: number };
+export type Strategy = {
+  rules: Rule[]; foresight?: RuleResult; market: { final: number; annual: number; worst_fall: number; curve: number[] } | null; from?: string; to?: string; days?: string[];
+  delay: { n: number; before: Range; after: Range } | null; sectors: { sector: string; buyers: number; sellers: number; call: Call; top: string[] }[];
+  cost_pct: number; cap_pct: number; hold_days: number; start_value: number;
+};
 export type Dashboard = { macro_score: number | null; clusters: Brief[]; leaders: Politician[]; conviction: Brief[]; latest: Tx[] };
 export type Macro = {
   score: number | null; history: [string, number][]; ten_year: number | null;
@@ -99,5 +107,5 @@ export type Model = {
 export type Filing = { doc: string; filer: string; name: string; chamber: string; filed: string; status: "parsed" | "scanned" | "failed"; rows: number; unread: number; url: string };
 export type FilingPage = Filing & { parser: string; records: Record<string, string | number | string[] | null>[] };
 export const PART_LABELS: Record<keyof Parts, string> = {
-  cluster: "Cluster buying", track_record: "Buyers' track record", committee: "Committee overlap", growth: "Revenue growth", macro: "Market score",
+  cluster: "How many lawmakers bought", track_record: "How their past trades did", committee: "Whether they oversee the industry", growth: "Company sales growth", macro: "Market mood",
 };

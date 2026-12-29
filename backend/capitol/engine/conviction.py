@@ -120,7 +120,7 @@ class BaseRate:
 
 
 def history(ctx: Context, prices: dict[str, Series], spy: Series) -> list[dict]:
-    """Score every past (ticker, filing date) and record what happened next."""
+    """Score every past (ticker, filing date) and record what happened next, as far as it is known."""
     out, base = [], BaseRate(prices, spy)
     for ticker, txs in ctx.txs.items():
         s = prices.get(ticker)
@@ -128,14 +128,11 @@ def history(ctx: Context, prices: dict[str, Series], spy: Series) -> list[dict]:
             continue
         for filed in sorted({t.filed for t in txs if t.kind == "Purchase" and is_fresh(t, t.filed)}):
             entry = s.after(filed)
-            if entry is None:
-                continue
             e = evaluate(ctx, ticker, filed)
-            exits = {h: s.on_or_after(s.days[entry] + timedelta(days=h)) for h in HORIZONS}
+            exits = {h: None if entry is None else s.on_or_after(s.days[entry] + timedelta(days=h)) for h in HORIZONS}
             fwd = {h: excess(s, spy, entry, j) for h, j in exits.items()}
-            if any(v is not None for v in fwd.values()):
-                out.append({"ticker": ticker, "filed": filed, "score": e["score"], "fwd": fwd,
-                            "base": {h: None if fwd[h] is None else base(s.days[entry], s.days[j]) for h, j in exits.items()}})
+            out.append({**e, "ticker": ticker, "filed": filed, "fwd": fwd,
+                        "base": {h: None if fwd[h] is None else base(s.days[entry], s.days[j]) for h, j in exits.items()}})
     return out
 
 
@@ -144,18 +141,19 @@ def _ranks(x: np.ndarray) -> np.ndarray:
     return (np.cumsum(n) - (n - 1) / 2)[inv]
 
 
-def _interval(num: np.ndarray, den: np.ndarray) -> tuple[float, float]:
-    """95% interval for sum(num)/sum(den), treating each time block as one observation.
+def interval(num: np.ndarray, den: np.ndarray, z: float = 1.95996) -> tuple[float, float]:
+    """Interval (95% unless z says otherwise) for sum(num)/sum(den), treating each time block as one observation.
     Uses Student's t, because 180-day windows leave only a handful of blocks."""
     n, mean = len(num), num.sum() / den.sum()
     se = np.sqrt(n / (n - 1) * ((num - mean * den) ** 2).sum()) / den.sum()
-    z, v = 1.95996, n - 1
+    v = n - 1
     t = z + (z**3 + z) / (4 * v) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * v**2)
     return float(mean - t * se), float(mean + t * se)
 
 
 def calibrate(events: list[dict]) -> dict:
     """How each score band did. Blocks as long as the horizon, since overlapping windows move together."""
+    events = [e for e in events if any(v is not None for v in e["fwd"].values())]
     if len(events) < 60:
         return {"events": len(events), "cuts": None, "horizons": {}}
     scores = np.array([e["score"] for e in events])
@@ -176,7 +174,7 @@ def calibrate(events: list[dict]) -> dict:
             size = np.array([len(g) for g in groups.values()], float)
             usual = float(np.mean([r[3] for r in sub]))
             x = np.array([r[1] for r in sub]) * 100
-            lo, hi = _interval(edge, size)
+            lo, hi = interval(edge, size)
             p10, p50, p90 = np.percentile(x, [10, 50, 90])
             bands.append({"band": name, "n": len(sub), "blocks": len(groups), "p_beat": round(float((x > 0).mean()), 4), "p_usual": round(usual, 4),
                           "p_low": round(max(0.0, usual + lo), 4), "p_high": round(min(1.0, usual + hi), 4), "call": call(lo, hi),
@@ -189,7 +187,7 @@ def calibrate(events: list[dict]) -> dict:
                if len(g) >= 20 and np.ptp((a := np.array(g))[:, 0]) > 0 and np.ptp(a[:, 1]) > 0]
         ic = None
         if len(ics) >= 5:
-            lo, hi = _interval(np.array(ics), np.ones(len(ics)))
+            lo, hi = interval(np.array(ics), np.ones(len(ics)))
             ic = {"mean": round(float(np.mean(ics)), 4), "low": round(lo, 4), "high": round(hi, 4), "blocks": len(ics)}
         result["horizons"][str(h)] = {"bands": bands, "rank_ic": ic, "n": len(rows)}
     return result

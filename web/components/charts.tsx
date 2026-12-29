@@ -1,8 +1,8 @@
 "use client";
-import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, type IChartApi, type SeriesMarker, type Time } from "lightweight-charts";
+import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, LineStyle, type IChartApi, type SeriesMarker, type Time } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Period, Prices, Tx } from "@/lib/data";
-import { cn, fmtDate, plural } from "@/lib/utils";
+import { cn, dollars, fmtDate, plural } from "@/lib/utils";
 import { Button } from "./ui/primitives";
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -130,5 +130,30 @@ export function QuarterBars({ rows, field, title, format }: { rows: Period[]; fi
       </div>
       <p className="sr-only">{plural(data.length, "quarter")}</p>
     </figure>
+  );
+}
+
+export function GrowthChart({ days, rule, market, name }: { days: string[]; rule: number[]; market: number[]; name: string }) {
+  const box = useRef<HTMLDivElement>(null), dark = useScheme();
+  const [at, setAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!box.current) return;
+    const c = createChart(box.current, base()), money = { type: "custom" as const, minMove: 1, formatter: dollars };
+    const fund = c.addSeries(LineSeries, { color: css("--ink-2"), lineWidth: 2, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, priceFormat: money });
+    const mine = c.addSeries(LineSeries, { color: css("--accent"), lineWidth: 2, priceLineVisible: false, lastValueVisible: false, priceFormat: money });
+    fund.setData(days.map((d, i) => ({ time: d as Time, value: market[i]! })));
+    mine.setData(days.map((d, i) => ({ time: d as Time, value: rule[i]! })));
+    c.subscribeCrosshairMove((p) => { const i = p.time ? days.indexOf(p.time as string) : -1; setAt(i < 0 ? null : i); });
+    c.timeScale().fitContent();
+    return () => c.remove();
+  }, [days, rule, market, dark]);
+  const i = at ?? days.length - 1;
+  return (
+    <div>
+      <p className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-sm"><span className="text-ink-2">{fmtDate(days[i])}</span>
+        <span><span aria-hidden className="mr-1.5 inline-block w-5 border-t-2 border-accent align-middle" />{name}: <span className="tabular-nums">{dollars(rule[i]!)}</span></span>
+        <span><span aria-hidden className="mr-1.5 inline-block w-5 border-t-2 border-dashed border-ink-2 align-middle" />S&P 500 fund: <span className="tabular-nums">{dollars(market[i]!)}</span></span></p>
+      <div ref={box} className="h-72" role="img" aria-label={`Growth of $10,000. ${name} ended at ${dollars(rule[rule.length - 1]!)}, the S&P 500 fund at ${dollars(market[market.length - 1]!)}.`} />
+    </div>
   );
 }

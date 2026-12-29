@@ -13,6 +13,10 @@
   --sell: #b3202c;
   --buy-ink: #0b6e36;
   --sell-ink: #a51d28;
+  --buy-bg: #d9f2e3;
+  --sell-bg: #fbdfe0;
+  --mid-ink: #2b4f8c;
+  --mid-bg: #dfe8f7;
   --hidden: #e0a021;
   --band: #b6c6d8;
 }
@@ -29,6 +33,10 @@
     --sell: #e0525b;
     --buy-ink: #6fdc9d;
     --sell-ink: #ff8f95;
+    --buy-bg: #17402f;
+    --sell-bg: #4d2530;
+    --mid-ink: #a9c7ff;
+    --mid-bg: #28406a;
     --hidden: #d99a1c;
     --band: #46597a;
   }
@@ -46,6 +54,10 @@
   --color-sell: var(--sell);
   --color-buy-ink: var(--buy-ink);
   --color-sell-ink: var(--sell-ink);
+  --color-buy-bg: var(--buy-bg);
+  --color-sell-bg: var(--sell-bg);
+  --color-mid-ink: var(--mid-ink);
+  --color-mid-bg: var(--mid-bg);
   --color-hidden: var(--hidden);
   --color-band: var(--band);
   --font-sans: var(--font-public), system-ui, sans-serif;

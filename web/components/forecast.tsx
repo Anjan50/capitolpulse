@@ -16,7 +16,7 @@ export function OddsBar({ h }: { h: Omit<Horizon, "days"> }) {
         <span className="absolute top-1 h-2 rounded-[2px] bg-band" style={{ left: x(h.p_low), width: `calc(${x(h.p_high)} - ${x(h.p_low)})` }} />
         <span className="absolute top-0.5 h-3 w-1 -translate-x-1/2 rounded-[1px] bg-ink" style={{ left: x(h.p_beat) }} />
       </span>
-      <span className="text-sm text-ink-2">{p(h.p_beat)} beat the index. Typical stock: {p(h.p_usual)}</span>
+      <span className="text-sm text-ink-2">{(h.p_beat * 100).toFixed(0)} in 100 beat the market. Typical stock: {(h.p_usual * 100).toFixed(0)}</span>
     </span>
   );
 }
@@ -27,9 +27,9 @@ export function ForecastRows({ horizons }: { horizons: Horizon[] }) {
     <ul className="grid gap-4">
       {horizons.map((h) => (
         <li key={h.days} className="grid grid-cols-[5.5rem_1fr] items-start gap-x-4">
-          <span><span className="block font-medium">{h.days} days</span><CallTag call={h.call} /></span>
+          <span><span className="mb-1 block font-medium">{h.days} days</span><CallTag call={h.call} /></span>
           <span><OddsBar h={h} />
-            {h.excess_p10 != null && <span className="block text-sm text-ink-2">Middle 80% of results against the index: {h.excess_p10.toFixed(0)}% to +{h.excess_p90!.toFixed(0)}%</span>}
+            {h.excess_p10 != null && <span className="block text-sm text-ink-2">Most results: {h.excess_p10.toFixed(0)}% to +{h.excess_p90!.toFixed(0)}% against the market</span>}
           </span>
         </li>
       ))}

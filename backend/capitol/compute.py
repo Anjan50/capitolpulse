@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import Connection, Engine
 
 from . import db
-from .engine import conviction, macro
+from .engine import conviction, macro, strategy
 from .engine.fifo import EQUITY, Tx, match_fifo, measure
 from .engine.sectors import overlapping
 from .engine.series import Series
@@ -116,7 +116,8 @@ def run(eng: Engine, today: date | None = None, demo: bool = False) -> dict:
     ctx = conviction.Context(
         txs=by_ticker, closed=closed, overlap=overlap, macro=macro_points,
         revenue={k: [(a.period_end, a.revenue) for a in v["A"] if a.revenue] for k, v in funda.items()})
-    model = conviction.calibrate(conviction.history(ctx, prices, spy))
+    events = conviction.history(ctx, prices, spy)
+    model = conviction.calibrate(events)
     forecasts = {}
     for ticker, ts in by_ticker.items():
         if not any(t.kind == "Purchase" and conviction.is_fresh(t, today) for t in ts):
@@ -128,6 +129,11 @@ def run(eng: Engine, today: date | None = None, demo: bool = False) -> dict:
 
     pages = _pages(today, demo, filers, companies, filings, raw, rows, trades, unmatched, funda, forecasts, model,
                    raw_by_week, macro_points, prices, fred, closed, ctx)
+    pages["strategy"] = strategy.run(events, by_ticker, stocks, spy, {k: c.sector for k, c in companies.items()}, today)
+    for rule in pages["strategy"]["rules"]:
+        for h in rule["today"]:
+            c = companies.get(h["ticker"])
+            h["name"] = c.name if c and c.name else h["ticker"]
     with eng.begin() as conn:
         db.replace_all(conn, db.trades, trades)
         db.replace_all(conn, db.forecasts, [{"ticker": k, "as_of": today, "score": v["score"], "detail": dumps(v)} for k, v in forecasts.items()])

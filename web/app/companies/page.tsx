@@ -14,12 +14,12 @@ const columns: ColumnDef<Company, any>[] = [
   { accessorKey: "buyers", header: "Buyers", meta: right }, { accessorKey: "buys", header: "Buys", meta: right, cell: (c) => num(c.getValue()) },
   { accessorKey: "sells", header: "Sales", meta: right, cell: (c) => num(c.getValue()) },
   { accessorKey: "last_filed", header: "Last filing", meta: right, cell: (c) => fmtDate(c.getValue()) },
-  { accessorFn: (c) => c.score ?? undefined, id: "score", header: "Conviction", sortUndefined: "last", meta: right, cell: (c) => (c.getValue() == null ? <span className="text-ink-2">None</span> : c.getValue().toFixed(0)) },
-  { accessorKey: "call", header: "90-day call", cell: (c) => <CallTag call={c.getValue()} /> },
+  { accessorFn: (c) => c.score ?? undefined, id: "score", header: "Score", sortUndefined: "last", meta: { right: true, help: "score" }, cell: (c) => (c.getValue() == null ? <span className="text-ink-2">None</span> : c.getValue().toFixed(0)) },
+  { accessorKey: "call", header: "Signal", meta: { help: "signal" }, cell: (c) => <CallTag call={c.getValue()} /> },
 ];
 export default function Page() {
   const { data, error } = useData<Company[]>("companies");
   if (!data) return <Pending error={error} what="companies" />;
-  return <div className="grid gap-4"><h1 className="py-2">Companies</h1><Panel><p className="mb-4 max-w-[80ch] text-sm text-ink-2">Stocks bought in the last 180 days get a Conviction Score from 0 to 100.</p>
+  return <div className="grid gap-4"><h1 className="py-2">Stocks</h1><Panel><p className="mb-4 max-w-[80ch] text-sm text-ink-2">Every stock a lawmaker has reported trading. Those bought in the last 180 days get a score and a signal for the next 90 days.</p>
     <DataTable rows={data} columns={columns} label="Companies" search="Find by ticker, name or sector" sort={[{ id: "score", desc: true }]} empty="No stock trades yet." /></Panel></div>;
 }

@@ -10,6 +10,8 @@ export const share = (v: number | null | undefined) => (v == null ? "n/a" : `${v
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1, style: "currency", currency: "USD" });
 export const money = (v: number | null | undefined) => (v == null ? "n/a" : compact.format(v));
+const whole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+export const dollars = (v: number) => whole.format(v);
 export const num = (v: number) => v.toLocaleString("en-US");
 export const range = (lo: number, hi: number | null) => (hi == null ? `Over ${money(lo)}` : lo === hi ? money(lo) : `${money(lo)} to ${money(hi)}`);
 export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;

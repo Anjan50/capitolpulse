@@ -2,11 +2,13 @@
 import { flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
 import { useState } from "react";
 import { cn, num } from "@/lib/utils";
+import type { Word } from "@/lib/glossary";
+import { Term } from "../term";
 import { Button, Input } from "./primitives";
 
 declare module "@tanstack/react-table" {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  interface ColumnMeta<TData, TValue> { right?: boolean }
+  interface ColumnMeta<TData, TValue> { right?: boolean; help?: Word }
 }
 
 export function DataTable<T>({ rows, columns, search, sort = [], pageSize = 25, empty, label }: {
@@ -39,6 +41,7 @@ export function DataTable<T>({ rows, columns, search, sort = [], pageSize = 25, 
                           {text}{dir && <span aria-hidden className="ml-1 text-[0.7em]">{dir === "asc" ? "▲" : "▼"}</span>}
                         </button>
                       ) : text}
+                      {h.column.columnDef.meta?.help && <Term k={h.column.columnDef.meta.help} />}
                     </th>
                   );
                 })}

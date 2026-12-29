@@ -29,9 +29,17 @@ export const Panel = ({ title, note, action, children, className }: { title?: Re
 export const Stat = ({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) => (
   <div className="min-w-0"><dt className="text-sm text-ink-2">{label}</dt><dd className="mt-0.5 text-xl font-semibold leading-tight">{value}</dd>{note && <dd className="mt-0.5 text-sm text-ink-2">{note}</dd>}</div>
 );
-const CALLS = { Bullish: ["▲", "text-buy-ink"], Bearish: ["▼", "text-sell-ink"], Neutral: ["■", "text-ink-2"] } as const;
-export const CallTag = ({ call }: { call: keyof typeof CALLS | null }) =>
-  call ? <span className={cn("whitespace-nowrap font-medium", CALLS[call][1])}><span aria-hidden className="mr-1 text-[0.7em]">{CALLS[call][0]}</span>{call}</span> : <span className="text-ink-2">None</span>;
+const TONES = { good: ["▲", "bg-buy-bg text-buy-ink"], bad: ["▼", "bg-sell-bg text-sell-ink"], mid: ["●", "bg-mid-bg text-mid-ink"] } as const;
+export type Tone = keyof typeof TONES;
+/** Green, red or blue label. The mark and the word carry the meaning too, so it never rests on colour alone. */
+export const Tag = ({ tone, children }: { tone: Tone; children: ReactNode }) => (
+  <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] px-1.5 py-0.5 text-xs font-semibold leading-4", TONES[tone][1])}><span aria-hidden className="text-[0.65em]">{TONES[tone][0]}</span>{children}</span>
+);
+const CALLS = { Bullish: ["good", "Positive"], Bearish: ["bad", "Negative"], Neutral: ["mid", "Neutral"] } as const;
+export const CallTag = ({ call, words }: { call: keyof typeof CALLS | null; words?: [string, string, string] }) =>
+  call ? <Tag tone={CALLS[call][0]}>{words ? words[["Bullish", "Bearish", "Neutral"].indexOf(call)] : CALLS[call][1]}</Tag> : <span className="text-ink-2">None</span>;
+const TYPES: Record<string, [Tone, string]> = { Purchase: ["good", "Bought"], Sale: ["bad", "Sold"], "Sale Partial": ["bad", "Sold part"] };
+export const TypeTag = ({ type }: { type: string }) => { const [tone, word] = TYPES[type] ?? ["mid", type]; return <Tag tone={tone}>{word}</Tag>; };
 export const Signed = ({ v, digits }: { v: number | null; digits?: number }) => (
   <span className={v == null ? "text-ink-2" : v > 0 ? "text-buy-ink" : v < 0 ? "text-sell-ink" : ""}>{v == null ? "n/a" : `${v > 0 ? "+" : ""}${v.toFixed(digits ?? 1)}%`}</span>
 );
