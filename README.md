@@ -4,6 +4,12 @@ Reads the stock trades that members of the US House report, pairs purchases with
 
 **This code is public to read, not to reuse.** See [Licence](#licence). Nothing here is investment advice.
 
+## Watch the walkthrough
+
+[![What if you copy Congress? Watch the CapitolPulse walkthrough on YouTube](docs/video-thumbnail.png)](https://youtu.be/IQN2cR6ZgaE)
+
+[Watch on YouTube](https://youtu.be/IQN2cR6ZgaE) (5 min 19 s). It covers every page, including the AI sidebar. The narration uses an AI version of my voice.
+
 ## What it found
 
 The Conviction Score has not been shown to predict gains. Over 5,096 past filings (January 2023 to December 2026), the link between score and later result cannot be told apart from zero at 30, 90 or 180 days.
